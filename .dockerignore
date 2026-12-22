@@ -1,0 +1,24 @@
+# Dépendances et artefacts générés (installés/construits dans le conteneur)
+node_modules/
+dist/
+.astro/
+.wrangler/
+
+# Secrets locaux — jamais copiés dans une image Docker (montés au runtime)
+.dev.vars
+.env
+.env.*
+
+# Git, éditeurs et documents internes hors runtime
+.git/
+.gitignore
+.claude/
+.vscode/
+.tool-config/
+_legacy-mockups/
+assets/
+audit-auth.md
+secu_audit/
+BACKLOG.md
+README.md
+*.log

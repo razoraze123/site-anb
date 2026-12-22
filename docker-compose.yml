@@ -1,0 +1,41 @@
+services:
+  web:
+    container_name: anb-bordeaux-dev
+    build:
+      context: .
+      target: dev
+    ports:
+      - "4321:4321"
+    volumes:
+      # Code source monté pour le rechargement à chaud depuis l'éditeur
+      - .:/app
+      # Dépendances et artefacts générés 100 % dans Docker (aucun node_modules requis sur l'hôte)
+      - /app/node_modules
+      - /app/.astro
+      - /app/dist
+      # État Cloudflare local (D1 anb-db, R2 anb-media, KV RATE_LIMIT) sur vrai filesystem Linux
+      - anb_wrangler_state:/app/.wrangler/state
+      # Secrets locaux montés en lecture seule au runtime (jamais copiés dans l'image)
+      - ./.dev.vars:/app/.dev.vars:ro
+    environment:
+      - HOST=0.0.0.0
+      - PORT=4321
+      - CHOKIDAR_USEPOLLING=true
+    restart: unless-stopped
+
+  preview:
+    container_name: anb-bordeaux-preview
+    profiles: ["prod"]
+    build:
+      context: .
+      target: prod
+    ports:
+      - "8787:8787"
+    volumes:
+      - anb_wrangler_state:/app/.wrangler/state
+      - ./.dev.vars:/app/.dev.vars:ro
+    restart: unless-stopped
+
+volumes:
+  anb_wrangler_state:
+    name: anb_wrangler_state

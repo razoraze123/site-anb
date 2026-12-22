@@ -1,0 +1,6 @@
+# Variables secrètes locales pour Wrangler / Astro dev (ne jamais commiter .dev.vars)
+# Copier en .dev.vars et renseigner les valeurs réelles.
+
+RESEND_API_KEY=re_votre_cle_resend
+CARTE_HMAC_SECRET=votre_secret_hmac_aleatoire_long
+# MISTRAL_API_KEY=votre_cle_mistral_pour_le_chatbot
