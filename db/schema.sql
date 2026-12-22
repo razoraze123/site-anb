@@ -259,3 +259,56 @@ CREATE TABLE IF NOT EXISTS equipe (
   actif INTEGER NOT NULL DEFAULT 1,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP
 );
+
+-- 12. Table contact_sujets (menu déroulant de /contact, sujets expirables)
+-- Voir db/migration-2026-12-23-contact-sujets.sql.
+CREATE TABLE IF NOT EXISTS contact_sujets (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  titre TEXT NOT NULL,
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  expires_at TEXT,
+  actif INTEGER NOT NULL DEFAULT 1,
+  ordre INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 13. Table contact_questions (questions thématiques hors mode "Libre", sans
+-- envoi d'e-mail à l'association — consultées uniquement par Admin/Super Admin).
+CREATE TABLE IF NOT EXISTS contact_questions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sujet_id INTEGER NOT NULL,
+  nom TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL,
+  contenu TEXT NOT NULL,
+  statut TEXT NOT NULL DEFAULT 'Nouvelle',
+  note_admin TEXT NOT NULL DEFAULT '',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (sujet_id) REFERENCES contact_sujets(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_contact_questions_sujet_id ON contact_questions(sujet_id);
+CREATE INDEX IF NOT EXISTS idx_contact_questions_statut ON contact_questions(statut);
+
+-- 14. Table entrepreneurs (vitrine des indépendants & entrepreneurs de la
+-- communauté sur /entrepreneurs — gérée par Admin/Super Admin, aucun seed fictif).
+CREATE TABLE IF NOT EXISTS entrepreneurs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  nom_activite TEXT NOT NULL,
+  porteur TEXT NOT NULL DEFAULT '',
+  categorie TEXT NOT NULL,
+  description TEXT NOT NULL,
+  zone TEXT NOT NULL DEFAULT '',
+  photo TEXT,
+  site_web TEXT NOT NULL DEFAULT '',
+  instagram TEXT NOT NULL DEFAULT '',
+  linkedin TEXT NOT NULL DEFAULT '',
+  telephone TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '',
+  mis_en_avant INTEGER NOT NULL DEFAULT 0,
+  actif INTEGER NOT NULL DEFAULT 1,
+  ordre INTEGER NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_entrepreneurs_actif ON entrepreneurs(actif);

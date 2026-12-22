@@ -1,5 +1,33 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import { env } from "cloudflare:workers";
+import { todayParisIso, formatIsoDateFr } from '../lib/contactSujets.js';
+
+// Rendu dynamique pour refléter en temps réel les sujets actifs/non expirés
+// configurés dans l'espace Admin (et supporter ?sujet=<slug> dès le rendu SSR).
+export const prerender = false;
+
+let sujetsActifs = [];
+try {
+  const db = env.DB;
+  if (db) {
+    const today = todayParisIso();
+    const { results } = await db.prepare(
+      `SELECT id, titre, slug, description, expires_at
+       FROM contact_sujets
+       WHERE actif = 1 AND (expires_at IS NULL OR expires_at >= ?)
+       ORDER BY ordre ASC, id ASC`
+    ).bind(today).all();
+    sujetsActifs = results;
+  }
+} catch (error) {
+  console.error("Erreur de chargement des sujets de contact :", error);
+}
+
+const preselectParam = (Astro.url.searchParams.get('sujet') || Astro.url.searchParams.get('theme') || '').trim().toLowerCase();
+const preselectedSujet = preselectParam
+  ? sujetsActifs.find((s) => s.slug.toLowerCase() === preselectParam || String(s.id) === preselectParam)
+  : null;
 ---
 
 <Layout title="Contact" description="Une question, une idée, besoin d'aide ? Contactez l'ANB Bordeaux.">
@@ -45,26 +73,53 @@ import Layout from '../layouts/Layout.astro';
 
       <div data-reveal style="flex:1 1 420px; min-width:300px;">
         <div style="background:#FFFFFF; border-radius:28px; padding:clamp(28px,3vw,40px); box-shadow:0 20px 50px rgba(31,41,37,0.1);">
-          <h3 style="font-size:19px; font-weight:700; color:#1F2925; margin:0 0 22px;">Envoyez-nous un message</h3>
+          <h3 id="contact-form-heading" style="font-size:19px; font-weight:700; color:#1F2925; margin:0 0 22px;">Envoyez-nous un message</h3>
           <form id="contact-form" style="display:flex; flex-direction:column; gap:16px;">
             <div>
-              <label for="contact-nom" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Nom complet</label>
+              <label for="contact-sujet-select" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Sujet</label>
+              <select id="contact-sujet-select" name="sujet_select" style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid #d8d0c0; font-size:14.5px; font-family:inherit; background:#FFFFFF; color:#1F2925;">
+                <option value="libre" selected={!preselectedSujet}>Libre (contact général)</option>
+                {sujetsActifs.map((s) => (
+                  <option
+                    value={String(s.id)}
+                    selected={preselectedSujet?.id === s.id}
+                    data-slug={s.slug}
+                    data-description={s.description || ''}
+                    data-expires-fr={s.expires_at ? formatIsoDateFr(s.expires_at) : ''}
+                  >
+                    {s.titre}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div id="contact-theme-banner" style="display:none; background:#F8F4EC; border-left:3.5px solid #176B4D; border-radius:12px; padding:12px 14px; font-size:13.5px; line-height:1.55; color:#3f4a45;">
+              <div id="contact-theme-banner-desc" style="font-weight:600; color:#1F2925;"></div>
+              <div id="contact-theme-banner-meta" style="font-size:12.5px; color:#5a655f; margin-top:4px;"></div>
+            </div>
+
+            <div id="contact-objet-group">
+              <label for="contact-sujet" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Objet du message</label>
+              <input id="contact-sujet" name="sujet" style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid #d8d0c0; font-size:14.5px; font-family:inherit;" placeholder="Objet de votre message" />
+            </div>
+
+            <div>
+              <label id="contact-nom-label" for="contact-nom" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Nom complet</label>
               <input id="contact-nom" name="nom" required style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid #d8d0c0; font-size:14.5px; font-family:inherit;" placeholder="Votre nom" />
             </div>
+
             <div>
               <label for="contact-email" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Email</label>
               <input id="contact-email" name="email" type="email" required style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid #d8d0c0; font-size:14.5px; font-family:inherit;" placeholder="vous@email.fr" />
             </div>
+
             <div>
-              <label for="contact-sujet" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Sujet</label>
-              <input id="contact-sujet" name="sujet" style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid #d8d0c0; font-size:14.5px; font-family:inherit;" placeholder="Objet de votre message" />
-            </div>
-            <div>
-              <label for="contact-message" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Message</label>
+              <label id="contact-message-label" for="contact-message" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Message</label>
               <textarea id="contact-message" name="message" rows="4" required style="width:100%; padding:13px 16px; border-radius:12px; border:1.5px solid #d8d0c0; font-size:14.5px; font-family:inherit; resize:vertical;" placeholder="Votre message"></textarea>
             </div>
+
             <button id="contact-submit-btn" type="submit" style="background:#E97824; color:#FFFFFF; border:none; padding:16px; border-radius:999px; font-weight:700; font-size:15px; cursor:pointer; margin-top:8px; box-shadow:0 10px 22px rgba(233,120,36,0.28);">Envoyer le message</button>
-            <p id="contact-form-success" style="display:none; font-size:13.5px; color:#176B4D; text-align:center; margin:4px 0 0; font-weight:700;">✓ Votre message a bien été envoyé. Nous vous répondrons dès que possible.</p>
+            <p id="contact-form-success" style="display:none; font-size:13.5px; color:#176B4D; text-align:center; margin:4px 0 0; font-weight:700;"></p>
             <p id="contact-form-error" style="display:none; font-size:13.5px; color:#B14524; text-align:center; margin:4px 0 0;"></p>
           </form>
         </div>
@@ -75,8 +130,7 @@ import Layout from '../layouts/Layout.astro';
   <script>
     // Reflète les coordonnées éditées depuis le Super Admin
     // (src/pages/api/settings.js -> site_settings), même principe
-    // best-effort que le Footer. Adresse : jamais de repli fictif — si
-    // identite_adresse est vide, "Bordeaux Métropole" reste affiché.
+    // best-effort que le Footer.
     fetch('/api/settings')
       .then((res) => res.json())
       .then(({ settings }) => {
@@ -90,35 +144,126 @@ import Layout from '../layouts/Layout.astro';
       .catch(() => {});
 
     const form = document.querySelector<HTMLFormElement>('#contact-form');
+    const selectSujet = document.querySelector<HTMLSelectElement>('#contact-sujet-select');
+    const objetGroup = document.querySelector<HTMLElement>('#contact-objet-group');
+    const themeBanner = document.querySelector<HTMLElement>('#contact-theme-banner');
+    const themeBannerDesc = document.querySelector<HTMLElement>('#contact-theme-banner-desc');
+    const themeBannerMeta = document.querySelector<HTMLElement>('#contact-theme-banner-meta');
+    const headingEl = document.querySelector<HTMLElement>('#contact-form-heading');
+    const nomLabel = document.querySelector<HTMLElement>('#contact-nom-label');
+    const nomInput = document.querySelector<HTMLInputElement>('#contact-nom');
+    const emailInput = document.querySelector<HTMLInputElement>('#contact-email');
+    const objetInput = document.querySelector<HTMLInputElement>('#contact-sujet');
+    const messageLabel = document.querySelector<HTMLElement>('#contact-message-label');
+    const messageInput = document.querySelector<HTMLTextAreaElement>('#contact-message');
     const submitBtn = document.querySelector<HTMLButtonElement>('#contact-submit-btn');
     const successNote = document.querySelector<HTMLElement>('#contact-form-success');
     const errorNote = document.querySelector<HTMLElement>('#contact-form-error');
     let submitting = false;
 
+    function isThemeMode() {
+      return Boolean(selectSujet && selectSujet.value !== 'libre');
+    }
+
+    function syncFormMode() {
+      if (!selectSujet) return;
+      const themeMode = isThemeMode();
+      const opt = selectSujet.selectedOptions[0];
+
+      if (themeMode && opt) {
+        if (objetGroup) objetGroup.style.display = 'none';
+        if (themeBanner) themeBanner.style.display = 'block';
+        const desc = opt.dataset.description || "Questions recueillies par le bureau de l'ANB pour préparer la prochaine rencontre.";
+        const expiresFr = opt.dataset.expiresFr || '';
+        if (themeBannerDesc) themeBannerDesc.textContent = desc;
+        if (themeBannerMeta) {
+          themeBannerMeta.textContent = expiresFr
+            ? `Consulté uniquement par le bureau de l'ANB · Clôture le ${expiresFr}.`
+            : "Consulté uniquement par le bureau de l'ANB.";
+        }
+        if (headingEl) headingEl.textContent = 'Posez votre question';
+        if (nomLabel) nomLabel.textContent = 'Nom complet (facultatif)';
+        if (nomInput) {
+          nomInput.required = false;
+          nomInput.placeholder = 'Votre nom (facultatif)';
+        }
+        if (messageLabel) messageLabel.textContent = 'Votre question';
+        if (messageInput) messageInput.placeholder = 'Posez votre question en détail pour préparer la rencontre…';
+        if (submitBtn && !submitting) submitBtn.textContent = 'Enregistrer ma question';
+      } else {
+        if (objetGroup) objetGroup.style.display = 'block';
+        if (themeBanner) themeBanner.style.display = 'none';
+        if (headingEl) headingEl.textContent = 'Envoyez-nous un message';
+        if (nomLabel) nomLabel.textContent = 'Nom complet';
+        if (nomInput) {
+          nomInput.required = true;
+          nomInput.placeholder = 'Votre nom';
+        }
+        if (messageLabel) messageLabel.textContent = 'Message';
+        if (messageInput) messageInput.placeholder = 'Votre message';
+        if (submitBtn && !submitting) submitBtn.textContent = 'Envoyer le message';
+      }
+    }
+
+    selectSujet?.addEventListener('change', () => {
+      if (successNote) successNote.style.display = 'none';
+      if (errorNote) errorNote.style.display = 'none';
+      syncFormMode();
+    });
+    syncFormMode();
+
     form?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (submitting) return; // anti double-soumission (clic rapide/répété)
+      if (submitting) return;
       submitting = true;
       if (successNote) successNote.style.display = 'none';
       if (errorNote) errorNote.style.display = 'none';
-      if (submitBtn) { submitBtn.disabled = true; submitBtn.style.opacity = '0.7'; submitBtn.textContent = 'Envoi…'; }
+      const themeMode = isThemeMode();
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.style.opacity = '0.7';
+        submitBtn.textContent = 'Envoi…';
+      }
 
       try {
-        const res = await fetch('/api/messages', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            nom: (document.querySelector<HTMLInputElement>('#contact-nom')?.value || '').trim(),
-            email: (document.querySelector<HTMLInputElement>('#contact-email')?.value || '').trim(),
-            sujet: (document.querySelector<HTMLInputElement>('#contact-sujet')?.value || '').trim(),
-            message: (document.querySelector<HTMLTextAreaElement>('#contact-message')?.value || '').trim(),
-          }),
-        });
+        let res: Response;
+        if (themeMode && selectSujet) {
+          res = await fetch('/api/contact-questions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              sujet_id: Number(selectSujet.value),
+              nom: (nomInput?.value || '').trim(),
+              email: (emailInput?.value || '').trim(),
+              contenu: (messageInput?.value || '').trim(),
+            }),
+          });
+        } else {
+          res = await fetch('/api/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              nom: (nomInput?.value || '').trim(),
+              email: (emailInput?.value || '').trim(),
+              sujet: (objetInput?.value || '').trim(),
+              message: (messageInput?.value || '').trim(),
+            }),
+          });
+        }
+
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || "Une erreur est survenue, réessayez.");
 
-        if (successNote) successNote.style.display = 'block';
+        if (successNote) {
+          successNote.textContent = themeMode
+            ? "✓ Votre question a bien été enregistrée par le bureau pour préparer la rencontre."
+            : "✓ Votre message a bien été envoyé. Nous vous répondrons dès que possible.";
+          successNote.style.display = 'block';
+        }
+        const selectedValue = selectSujet?.value || 'libre';
         form.reset();
+        if (selectSujet) selectSujet.value = selectedValue;
+        syncFormMode();
       } catch (err) {
         if (errorNote) {
           errorNote.textContent = err instanceof Error ? err.message : "Une erreur est survenue, réessayez.";
@@ -126,7 +271,11 @@ import Layout from '../layouts/Layout.astro';
         }
       } finally {
         submitting = false;
-        if (submitBtn) { submitBtn.disabled = false; submitBtn.style.opacity = '1'; submitBtn.textContent = 'Envoyer le message'; }
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.style.opacity = '1';
+        }
+        syncFormMode();
       }
     });
   </script>

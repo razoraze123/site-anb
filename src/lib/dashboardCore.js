@@ -42,7 +42,7 @@ export function createDashboardCore({ goPage, getBadgeHtml, role }) {
     const data = await dataRes.json();
 
     renderKpis(kpis);
-    renderPriorityItems(data.messages || []);
+    renderPriorityItems(data.messages || [], data.contact_questions_nouvelles || []);
     renderCalendar(data.evenements || []);
     renderNextEvent(data.evenements || []);
 
@@ -106,22 +106,33 @@ export function createDashboardCore({ goPage, getBadgeHtml, role }) {
     document.getElementById('stat-census-count').textContent = kpis.personnes_recensees;
   }
 
-  // « À traiter en priorité » : messages non lus/à traiter, présentés comme
-  // des actions concrètes (lien direct vers la vue Messages).
-  function renderPriorityItems(messages) {
+  // « À traiter en priorité » : messages non lus/à traiter + nouvelles
+  // questions thématiques (qui n'envoient aucun e-mail d'alerte à l'ANB).
+  function renderPriorityItems(messages, questionsNouvelles = []) {
     const container = document.getElementById('dashcore-priority-items');
     if (!container) return;
     container.innerHTML = '';
 
-    const items = messages
+    const messageItems = messages
       .filter((m) => m.status === 'Non lu' || m.status === 'À traiter')
       .map((m) => ({
         name: m.from_name, type: m.subject, status: m.status,
         tone: 'o', avatarBg: 'linear-gradient(150deg,#E97824,#1F2925)', action: 'messages',
       }));
 
+    const questionItems = questionsNouvelles.map((q) => ({
+      name: q.nom || 'Anonyme',
+      type: q.sujet_titre || 'Question thématique',
+      status: 'Question',
+      tone: 'g',
+      avatarBg: 'linear-gradient(150deg,#176B4D,#1F2925)',
+      action: 'questions',
+    }));
+
+    const items = [...questionItems, ...messageItems];
+
     if (items.length === 0) {
-      container.innerHTML = '<div style="padding: 16px; text-align: center; color: var(--color-muted-text); font-size: 13.5px;">✓ Parfait ! Aucun message en attente.</div>';
+      container.innerHTML = '<div style="padding: 16px; text-align: center; color: var(--color-muted-text); font-size: 13.5px;">✓ Parfait ! Aucun message ni question en attente.</div>';
       return;
     }
 
@@ -131,7 +142,7 @@ export function createDashboardCore({ goPage, getBadgeHtml, role }) {
       row.innerHTML = `
         <div style="width:36px; height:36px; border-radius:50%; background:${it.avatarBg}; flex-shrink:0;"></div>
         <div style="flex:1; min-width:180px;">
-          <div style="font-size:14px; font-weight:700; color:#1F2925;">${it.name} — ${it.type}</div>
+          <div style="font-size:14px; font-weight:700; color:#1F2925;">${escapeHtml(it.name)} — ${escapeHtml(it.type)}</div>
         </div>
         ${getBadgeHtml(it.status, it.tone)}
         <a class="priority-item-action" style="font-size:13.5px; font-weight:700; color:#176B4D; cursor:pointer; text-decoration: underline;">Traiter →</a>

@@ -1,0 +1,465 @@
+---
+import Layout from '../layouts/Layout.astro';
+import NigerFlag from '../components/NigerFlag.astro';
+import { env } from "cloudflare:workers";
+import { ENTREPRENEUR_CATEGORIES } from '../lib/entrepreneursOptions.js';
+
+export const prerender = false;
+
+let entrepreneurs = [];
+try {
+  const db = env.DB;
+  if (db) {
+    const { results } = await db.prepare(
+      `SELECT id, nom_activite, porteur, categorie, description, zone, photo,
+              site_web, instagram, linkedin, telephone, email, mis_en_avant
+       FROM entrepreneurs
+       WHERE actif = 1
+       ORDER BY mis_en_avant DESC, ordre ASC, id DESC`
+    ).all();
+    entrepreneurs = results.map((e) => ({
+      ...e,
+      photo_url: e.photo ? `/api/media/${e.photo}` : null,
+    }));
+  }
+} catch (error) {
+  console.error("Erreur de récupération D1 pour les entrepreneurs :", error);
+}
+
+const presentCategories = ENTREPRENEUR_CATEGORIES.filter((cat) =>
+  entrepreneurs.some((e) => e.categorie === cat)
+);
+
+const CARD_TONES = [
+  'linear-gradient(150deg,#176B4D,#1F2925)',
+  'linear-gradient(150deg,#E97824,#1F2925)',
+  'linear-gradient(150deg,#1F2925,#176B4D)',
+  'linear-gradient(150deg,#E8D8BF,#176B4D)',
+];
+---
+
+<Layout title="Entrepreneurs" description="Découvrez les entrepreneurs, artisans et indépendants de la communauté nigérienne à Bordeaux.">
+  <main>
+    <section style="max-width:1280px; margin:0 auto; padding:70px clamp(20px,4vw,48px) 90px;">
+      <div style="display:flex; align-items:center; gap:10px; margin-bottom:20px;">
+        <NigerFlag />
+        <span style="font-size:13px; font-weight:700; letter-spacing:0.06em; text-transform:uppercase; color:#5a655f;">Réseau communautaire</span>
+      </div>
+      <h1 style="font-family:'Unbounded',sans-serif; font-weight:700; font-size:clamp(2rem,4vw,3rem); color:#1F2925; margin:0 0 18px; max-width:820px; text-wrap:balance;">Les entrepreneurs &amp; indépendants de la communauté.</h1>
+      <p style="font-size:17px; line-height:1.75; color:#3f4a45; max-width:720px; margin:0 0 42px;">
+        Artisans, restaurateurs, freelances, créateurs ou dirigeants d'entreprise : découvrez et soutenez les activités portées par nos compatriotes à Bordeaux et au-delà.
+      </p>
+
+      {entrepreneurs.length === 0 ? (
+        <div style="background:#FFFFFF; border-radius:26px; padding:clamp(36px,5vw,56px) 28px; text-align:center; box-shadow:0 14px 36px rgba(31,41,37,0.06); max-width:760px; margin:0 auto 48px;">
+          <div style="font-size:13px; font-weight:700; color:#E97824; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:10px;">Vitrine en lancement</div>
+          <h2 style="font-family:'Unbounded',sans-serif; font-size:clamp(1.2rem,2.4vw,1.5rem); font-weight:700; color:#1F2925; margin:0 0 14px;">Les premiers profils arrivent très bientôt</h2>
+          <p style="font-size:15.5px; line-height:1.7; color:#5a655f; margin:0 0 26px; max-width:540px; margin-inline:auto;">
+            Vous exercez une activité indépendante ou dirigez une entreprise ? Faites-vous connaître auprès du bureau pour apparaître gratuitement dans cette vitrine.
+          </p>
+          <a href="/contact" style="display:inline-flex; align-items:center; gap:8px; background:#E97824; color:#FFFFFF; padding:14px 26px; border-radius:999px; font-weight:700; font-size:14.5px; text-decoration:none; box-shadow:0 10px 22px rgba(233,120,36,0.28);">
+            Proposer mon activité
+          </a>
+        </div>
+      ) : (
+        <>
+          <!-- Barre de filtres style /evenements (onglets soulignés + recherche) -->
+          <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:18px; margin-bottom:44px; border-bottom:1px solid rgba(31,41,37,0.1);">
+            <div id="ent-category-filters" style="display:flex; gap:clamp(16px,2.6vw,28px); flex-wrap:wrap;">
+              <button type="button" class="ent-cat-btn is-active" data-cat="Toutes" aria-pressed="true">Toutes</button>
+              {presentCategories.map((cat) => (
+                <button type="button" class="ent-cat-btn" data-cat={cat} aria-pressed="false">{cat}</button>
+              ))}
+            </div>
+            <div style="position:relative; flex:0 1 260px; width:100%; min-width:210px; margin-bottom:10px;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#5a655f" stroke-width="1.8" style="position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none;"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.5" y2="16.5"></line></svg>
+              <input id="ent-search-input" type="search" autocomplete="off" placeholder="Rechercher une activité, un nom…" style="width:100%; padding:9px 14px 9px 36px; border-radius:999px; border:1.5px solid #d8d0c0; background:#FFFFFF; font-size:13.5px; font-family:inherit; color:#1F2925;" />
+            </div>
+          </div>
+
+          <h2 id="ent-list-title" style="font-family:'Unbounded',sans-serif; font-weight:700; font-size:clamp(1.4rem,2.3vw,1.8rem); color:#1F2925; margin:0 0 12px;">Tous les entrepreneurs</h2>
+
+          <!-- Liste style agenda (/evenements) -->
+          <div id="ent-list" data-reveal-group style="margin-bottom:60px;">
+            {entrepreneurs.map((e, i) => {
+              const directUrl = e.site_web || e.instagram || e.linkedin || '';
+              const directLabel = e.site_web ? 'Site web ↗' : (e.instagram ? 'Instagram ↗' : (e.linkedin ? 'LinkedIn ↗' : ''));
+              const initials = (e.nom_activite || '?').trim().slice(0, 2).toUpperCase();
+              return (
+                <article
+                  class="ent-row"
+                  data-id={String(e.id)}
+                  data-cat={e.categorie}
+                  data-search={`${e.nom_activite} ${e.porteur} ${e.categorie} ${e.zone} ${e.description}`.toLowerCase()}
+                  tabindex="0"
+                  role="button"
+                  aria-label={`Voir les détails de ${e.nom_activite}`}
+                >
+                  <div class="ent-thumb" style={e.photo_url ? `background:url('${e.photo_url}') center/cover no-repeat;` : `background:${CARD_TONES[i % CARD_TONES.length]};`}>
+                    {!e.photo_url && (
+                      <span style="font-family:'Unbounded',sans-serif; font-size:20px; font-weight:700; color:rgba(255,255,255,0.42); letter-spacing:0.04em;">{initials}</span>
+                    )}
+                  </div>
+
+                  <div class="ent-body">
+                    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;">
+                      <span style="font-size:12px; font-weight:700; color:#E97824; text-transform:uppercase; letter-spacing:0.05em;">
+                        {e.categorie}{e.zone ? ` · ${e.zone}` : ''}
+                      </span>
+                      {e.mis_en_avant ? (
+                        <span style="font-size:11px; font-weight:700; color:#E97824; background:rgba(233,120,36,0.12); padding:3px 10px; border-radius:999px;">★ À la une</span>
+                      ) : null}
+                    </div>
+                    <h3 style="font-size:17.5px; font-weight:700; color:#1F2925; margin:0 0 4px;">{e.nom_activite}</h3>
+                    {e.porteur && (
+                      <p style="font-size:13.5px; font-weight:600; color:#5a655f; margin:0 0 6px;">Par {e.porteur}</p>
+                    )}
+                    <p class="ent-desc" style="font-size:14px; line-height:1.6; color:#5a655f; margin:0;">{e.description}</p>
+                  </div>
+
+                  <div class="ent-actions">
+                    {directUrl && (
+                      <a
+                        href={directUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="ent-direct-link"
+                        style="font-size:12.5px; font-weight:700; color:#E97824; text-decoration:none; padding:6px 12px; border-radius:999px; background:rgba(233,120,36,0.1); white-space:nowrap;"
+                      >
+                        {directLabel}
+                      </a>
+                    )}
+                    <span style="font-size:13.5px; font-weight:700; color:#176B4D; white-space:nowrap;">Découvrir →</span>
+                  </div>
+                </article>
+              );
+            })}
+
+            <div id="ent-no-results" style="display:none; text-align:center; padding:50px 20px; color:#5a655f; font-size:1.05rem;">
+              Aucune activité ne correspond à votre recherche.
+            </div>
+          </div>
+        </>
+      )}
+
+      <!-- Encart appel à candidature + mention associative -->
+      <div style="background:#FFFFFF; border-radius:26px; padding:clamp(26px,4vw,40px); box-shadow:0 14px 36px rgba(31,41,37,0.06); display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:24px;">
+        <div style="flex:1 1 320px;">
+          <h3 style="font-family:'Unbounded',sans-serif; font-size:clamp(1.1rem,2.2vw,1.35rem); font-weight:700; color:#1F2925; margin:0 0 8px;">Vous avez une activité indépendante ou une entreprise ?</h3>
+          <p style="font-size:15px; line-height:1.65; color:#5a655f; margin:0;">
+            Écrivez au bureau pour être référencé gratuitement dans cette vitrine et faire connaître vos services à la communauté.
+          </p>
+        </div>
+        <a href="/contact" style="background:#176B4D; color:#FFFFFF; padding:14px 26px; border-radius:999px; font-weight:700; font-size:14.5px; text-decoration:none; white-space:nowrap; transition:background 0.2s;" onmouseover="this.style.background='#E97824'" onmouseout="this.style.background='#176B4D'">
+          Proposer mon activité
+        </a>
+      </div>
+
+      <p style="font-size:12.5px; line-height:1.6; color:#7a847e; margin:24px 0 0; text-align:center;">
+        L'ANB Bordeaux met en lumière les initiatives de la communauté à titre informatif et d'entraide. Chaque professionnel référencé exerce de manière indépendante et reste seul responsable de ses prestations.
+      </p>
+    </section>
+  </main>
+
+  <!-- POP-UP MODALE DETAIL ENTREPRENEUR (style cohérent avec /evenements) -->
+  <div id="ent-modal" class="ent-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="ent-modal-title">
+    <div class="ent-modal-backdrop" data-ent-close></div>
+    <div class="ent-modal-card">
+      <div class="ent-modal-flag"><span></span><span></span><span></span></div>
+      <button type="button" class="ent-modal-close" data-ent-close aria-label="Fermer">✕</button>
+      <div id="ent-modal-cover" style="height:200px; border-radius:16px; overflow:hidden; margin-bottom:20px; display:none; background-size:cover; background-position:center;"></div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+        <span id="ent-modal-cat" style="font-size:12px; font-weight:700; color:#E97824; text-transform:uppercase; letter-spacing:0.05em;"></span>
+        <span id="ent-modal-featured" style="display:none; font-size:11px; font-weight:700; color:#E97824; background:rgba(233,120,36,0.12); padding:3px 10px; border-radius:999px;">★ À la une</span>
+      </div>
+      <h2 id="ent-modal-title" style="font-family:'Unbounded',sans-serif; font-size:clamp(1.25rem,2.4vw,1.6rem); font-weight:700; color:#1F2925; margin:0 0 6px;"></h2>
+      <div id="ent-modal-porteur" style="font-size:14px; font-weight:600; color:#5a655f; margin-bottom:16px;"></div>
+      <p id="ent-modal-desc" style="font-size:15px; line-height:1.75; color:#3f4a45; white-space:pre-wrap; margin:0 0 24px;"></p>
+      <div id="ent-modal-links" style="display:flex; flex-wrap:wrap; gap:10px;"></div>
+    </div>
+  </div>
+
+  <script id="entrepreneurs-data" type="application/json" set:html={JSON.stringify(entrepreneurs)}></script>
+
+  <style>
+    .ent-cat-btn {
+      background: none;
+      color: #5a655f;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 0 0 14px;
+      margin-bottom: -1px;
+      font-weight: 700;
+      font-size: 14.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .ent-cat-btn:hover {
+      color: #176B4D;
+    }
+    .ent-cat-btn.is-active {
+      color: #176B4D;
+      border-bottom-color: #E97824;
+    }
+
+    .ent-row {
+      display: flex;
+      gap: 22px;
+      align-items: flex-start;
+      padding: 26px 8px;
+      margin: 0 -8px;
+      border-bottom: 1px solid rgba(31, 41, 37, 0.08);
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .ent-row:hover,
+    .ent-row:focus-visible {
+      background: rgba(23, 107, 77, 0.04);
+      outline: none;
+    }
+    .ent-thumb {
+      flex: 0 0 96px;
+      width: 96px;
+      height: 96px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .ent-body {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .ent-desc {
+      max-width: 66ch;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .ent-actions {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      align-self: center;
+    }
+
+    @media (max-width: 720px) {
+      .ent-row {
+        flex-wrap: wrap;
+        gap: 14px;
+        padding: 22px 4px;
+        margin: 0 -4px;
+      }
+      .ent-thumb {
+        flex-basis: 68px;
+        width: 68px;
+        height: 68px;
+        border-radius: 12px;
+      }
+      .ent-actions {
+        width: 100%;
+        padding-left: 82px;
+        justify-content: flex-start;
+      }
+    }
+
+    .ent-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .ent-modal.is-hidden { display: none; }
+    .ent-modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(31, 41, 37, 0.55);
+    }
+    .ent-modal-card {
+      position: relative;
+      background: #FFFFFF;
+      border-radius: 24px;
+      max-width: 520px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      padding: 40px 32px 32px;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.3);
+    }
+    .ent-modal-flag {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 6px;
+      display: flex;
+      flex-direction: column;
+      border-radius: 24px 24px 0 0;
+      overflow: hidden;
+    }
+    .ent-modal-flag span { flex: 1; }
+    .ent-modal-flag span:nth-child(1) { background: #E05206; }
+    .ent-modal-flag span:nth-child(2) { background: #FFFFFF; }
+    .ent-modal-flag span:nth-child(3) { background: #0DB02B; }
+    .ent-modal-close {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: none;
+      background: #F8F4EC;
+      color: #1F2925;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      z-index: 2;
+    }
+  </style>
+
+  <script>
+    const rawData = document.getElementById('entrepreneurs-data')?.textContent || '[]';
+    const items = JSON.parse(rawData);
+    const byId = new Map(items.map((it: any) => [String(it.id), it]));
+
+    // --- Filtres catégorie + recherche ---
+    let activeCat = 'Toutes';
+    let searchQuery = '';
+
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('.ent-row'));
+    const noResults = document.getElementById('ent-no-results');
+    const listTitle = document.getElementById('ent-list-title');
+
+    function applyFilters() {
+      const q = searchQuery.trim().toLowerCase();
+      let visibleCount = 0;
+      rows.forEach((row) => {
+        const matchCat = activeCat === 'Toutes' || row.dataset.cat === activeCat;
+        const matchSearch = !q || (row.dataset.search || '').includes(q);
+        const show = matchCat && matchSearch;
+        row.style.display = show ? 'flex' : 'none';
+        if (show) visibleCount++;
+      });
+      if (listTitle) {
+        listTitle.textContent = activeCat === 'Toutes' ? 'Tous les entrepreneurs' : activeCat;
+      }
+      if (noResults) noResults.style.display = visibleCount === 0 && rows.length > 0 ? 'block' : 'none';
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.ent-cat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeCat = btn.dataset.cat || 'Toutes';
+        document.querySelectorAll<HTMLButtonElement>('.ent-cat-btn').forEach((b) => {
+          const isAct = b === btn;
+          b.classList.toggle('is-active', isAct);
+          b.setAttribute('aria-pressed', String(isAct));
+        });
+        applyFilters();
+      });
+    });
+
+    document.getElementById('ent-search-input')?.addEventListener('input', (e) => {
+      searchQuery = (e.target as HTMLInputElement).value;
+      applyFilters();
+    });
+
+    // --- Modale détail ---
+    const modal = document.getElementById('ent-modal');
+    const coverEl = document.getElementById('ent-modal-cover');
+    const catEl = document.getElementById('ent-modal-cat');
+    const featuredEl = document.getElementById('ent-modal-featured');
+    const titleEl = document.getElementById('ent-modal-title');
+    const porteurEl = document.getElementById('ent-modal-porteur');
+    const descEl = document.getElementById('ent-modal-desc');
+    const linksEl = document.getElementById('ent-modal-links');
+
+    function addLinkButton(container: HTMLElement, label: string, href: string, primary = false, external = true) {
+      const a = document.createElement('a');
+      a.textContent = label;
+      a.href = href;
+      if (external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      a.style.cssText = primary
+        ? 'display:inline-flex; align-items:center; gap:6px; background:#176B4D; color:#FFFFFF; padding:11px 20px; border-radius:8px; font-weight:700; font-size:13.5px; text-decoration:none;'
+        : 'display:inline-flex; align-items:center; gap:6px; background:#F8F4EC; color:#1F2925; padding:11px 18px; border-radius:8px; font-weight:700; font-size:13.5px; text-decoration:none;';
+      container.appendChild(a);
+    }
+
+    function openModal(item: any) {
+      if (!modal || !item) return;
+      if (coverEl) {
+        if (item.photo_url) {
+          coverEl.style.backgroundImage = `url('${item.photo_url}')`;
+          coverEl.style.display = 'block';
+        } else {
+          coverEl.style.display = 'none';
+        }
+      }
+      if (catEl) {
+        catEl.textContent = `${item.categorie || ''}${item.zone ? ` · ${item.zone}` : ''}`;
+      }
+      if (featuredEl) featuredEl.style.display = item.mis_en_avant ? 'inline-block' : 'none';
+      if (titleEl) titleEl.textContent = item.nom_activite || '';
+      if (porteurEl) {
+        porteurEl.textContent = item.porteur ? `Porté par ${item.porteur}` : '';
+        porteurEl.style.display = item.porteur ? 'block' : 'none';
+      }
+      if (descEl) descEl.textContent = item.description || '';
+
+      if (linksEl) {
+        linksEl.innerHTML = '';
+        if (item.site_web) addLinkButton(linksEl, 'Visiter le site ↗', item.site_web, true, true);
+        if (item.instagram) addLinkButton(linksEl, 'Instagram ↗', item.instagram, !item.site_web, true);
+        if (item.linkedin) addLinkButton(linksEl, 'LinkedIn ↗', item.linkedin, false, true);
+        if (item.telephone) {
+          const telClean = String(item.telephone).replace(/[^\d+]/g, '');
+          if (telClean) addLinkButton(linksEl, `Appeler (${item.telephone})`, `tel:${telClean}`, false, false);
+        }
+        if (item.email) addLinkButton(linksEl, 'Envoyer un e-mail', `mailto:${item.email}`, false, false);
+      }
+
+      modal.classList.remove('is-hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal?.classList.add('is-hidden');
+      document.body.style.overflow = '';
+    }
+
+    rows.forEach((row) => {
+      row.addEventListener('click', (e) => {
+        if ((e.target as HTMLElement).closest('.ent-direct-link')) return;
+        const item = byId.get(row.dataset.id || '');
+        if (item) openModal(item);
+      });
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const item = byId.get(row.dataset.id || '');
+          if (item) openModal(item);
+        }
+      });
+    });
+
+    document.querySelectorAll('[data-ent-close]').forEach((el) => {
+      el.addEventListener('click', closeModal);
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('is-hidden')) {
+        closeModal();
+      }
+    });
+  </script>
+</Layout>

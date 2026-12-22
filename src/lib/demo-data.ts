@@ -9,6 +9,7 @@ export const navItems = [
   { href: '/vie-pratique', label: 'Vie pratique' },
   { href: '/culture-nigerienne', label: 'Culture nigérienne' },
   { href: '/galerie', label: 'Galerie' },
+  { href: '/entrepreneurs', label: 'Entrepreneurs' },
   { href: '/contact', label: 'Contact' },
 ] as const;
 

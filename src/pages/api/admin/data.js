@@ -40,12 +40,27 @@ export async function GET(context) {
       reponses: reponsesByMessageId[m.id] || [],
     }));
 
+    // Nouvelles questions thématiques pour l'encart « À traiter en priorité »
+    // du dashboard (puisqu'aucun e-mail d'alerte n'est envoyé à l'association).
+    let contactQuestionsNouvelles = [];
+    try {
+      const qRes = await db.prepare(
+        `SELECT q.id, q.sujet_id, q.nom, q.email, q.statut, q.created_at, s.titre AS sujet_titre
+         FROM contact_questions q
+         JOIN contact_sujets s ON s.id = q.sujet_id
+         WHERE q.statut = 'Nouvelle'
+         ORDER BY q.created_at DESC`
+      ).all();
+      contactQuestionsNouvelles = qRes.results;
+    } catch { /* table absente sur un environnement non encore migré */ }
+
     return new Response(JSON.stringify({
       actualites: actualitesRes.results,
       evenements: evenementsRes.results,
       inscriptions: inscriptionsRes.results,
       messages: messagesWithReponses,
-      recensement: recensementRes.results
+      recensement: recensementRes.results,
+      contact_questions_nouvelles: contactQuestionsNouvelles,
     }), {
       status: 200,
       headers: { "Content-Type": "application/json" }

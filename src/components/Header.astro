@@ -19,7 +19,7 @@ const currentPath = normalize(Astro.url.pathname);
 // déroulant pour revenir à une largeur raisonnable, sans dupliquer
 // navItems ni changer aucune route — le menu mobile, lui, reste une liste
 // à plat (l'empilement vertical n'a pas le même problème de densité).
-const DISCOVER_HREFS = ['/vie-pratique', '/culture-nigerienne', '/galerie'];
+const DISCOVER_HREFS = ['/vie-pratique', '/culture-nigerienne', '/galerie', '/entrepreneurs'];
 const discoverItems = navItems.filter((item) => DISCOVER_HREFS.includes(item.href));
 const contactItem = navItems.find((item) => item.href === '/contact');
 const leadingItems = navItems.filter(

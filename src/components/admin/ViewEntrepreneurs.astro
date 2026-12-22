@@ -1,0 +1,113 @@
+---
+// Vue « Entrepreneurs » (liste + formulaire création/édition) — partagée
+// à l'identique entre /admin et /superadmin (logique dans
+// src/lib/adminEntrepreneurs.js).
+import { ENTREPRENEUR_CATEGORIES } from '../../lib/entrepreneursOptions.js';
+---
+
+<section id="view-entrepreneurs" class="hidden fade-in">
+  <div style="display:flex; flex-direction:column; gap:20px;">
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:14px;">
+      <div>
+        <h1 style="font-size:22px; font-weight:800; color:#1F2925; margin:0;">Entrepreneurs</h1>
+        <p style="font-size:13px; color:#5a655f; margin:4px 0 0;">Vitrine des indépendants et entreprises de la communauté affichée sur <a href="/entrepreneurs" target="_blank" rel="noopener" style="color:#176B4D; font-weight:700; text-decoration:underline;">/entrepreneurs ↗</a></p>
+      </div>
+      <button type="button" class="btn-create-entrepreneur nav-trigger-btn" data-page="entrepreneurs-new" style="background:#E97824; color:#FFFFFF; border:none; padding:12px 22px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">+ Ajouter un entrepreneur</button>
+    </div>
+
+    <div id="entrepreneurs-list-container" style="display:flex; flex-direction:column; gap:12px;">
+      <!-- liste générée dynamiquement -->
+    </div>
+  </div>
+</section>
+
+<section id="view-entrepreneurs-new" class="hidden fade-in">
+  <div style="display:flex; flex-direction:column; gap:20px; max-width:720px;">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <button type="button" class="nav-trigger-btn" data-page="entrepreneurs" style="width:36px; height:36px; border-radius:10px; background:#FFFFFF; border:1px solid rgba(31,41,37,0.1); cursor:pointer; display:flex; align-items:center; justify-content:center;">←</button>
+      <h1 id="entrepreneur-form-heading" style="font-size:22px; font-weight:800; color:#1F2925; margin:0;">Ajouter un entrepreneur</h1>
+    </div>
+
+    <div style="background:#FFFFFF; border-radius:20px; padding:28px; box-shadow:0 8px 24px rgba(31,41,37,0.05); display:flex; flex-direction:column; gap:18px;">
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <label style="font-size:13px; font-weight:700; color:#1F2925;">Logo ou photo (facultative)</label>
+          <button type="button" id="entrepreneur-clear-photo-btn" class="hidden" style="background:none; border:none; color:#B14524; font-size:12px; font-weight:700; cursor:pointer;">Retirer l'image</button>
+        </div>
+        <div id="entrepreneur-upload-zone" style="border:2px dashed #d8cfb8; border-radius:14px; padding:40px 30px; text-align:center; color:#9aa39c; font-size:13.5px; cursor:pointer; background:#FFFFFF; position:relative; overflow:hidden; transition:all 0.15s ease; display:flex; align-items:center; justify-content:center; min-height:140px;">
+          <span id="entrepreneur-upload-placeholder" style="z-index:10;">Glissez-déposez une image ici, ou cliquez pour parcourir</span>
+        </div>
+        <input type="file" id="entrepreneur-image-input" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none;" />
+        <input type="hidden" id="entrepreneur-form-image-url" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+        <div>
+          <label for="entrepreneur-form-nom-activite" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Nom de l'activité / entreprise *</label>
+          <input id="entrepreneur-form-nom-activite" maxlength="120" style="width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e3dccb; font-size:14px;" placeholder="Ex : Atelier Sahel, Luminatera…" />
+        </div>
+        <div>
+          <label for="entrepreneur-form-porteur" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Prénom &amp; nom du porteur (facultatif)</label>
+          <input id="entrepreneur-form-porteur" maxlength="120" style="width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e3dccb; font-size:14px;" placeholder="Ex : Aïcha Boubacar" />
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+        <div>
+          <label for="entrepreneur-form-categorie" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Catégorie *</label>
+          <select id="entrepreneur-form-categorie" style="width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e3dccb; font-size:14px; background:#FFFFFF;">
+            {ENTREPRENEUR_CATEGORIES.map((cat) => (
+              <option value={cat}>{cat}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label for="entrepreneur-form-zone" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Ville / Zone (facultatif)</label>
+          <input id="entrepreneur-form-zone" maxlength="120" style="width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e3dccb; font-size:14px;" placeholder="Ex : Bordeaux Métropole, À distance…" />
+        </div>
+      </div>
+
+      <div>
+        <label for="entrepreneur-form-description" style="font-size:13px; font-weight:700; color:#1F2925; display:block; margin-bottom:6px;">Présentation de l'activité *</label>
+        <textarea id="entrepreneur-form-description" rows="4" maxlength="2000" style="width:100%; padding:12px 14px; border-radius:10px; border:1.5px solid #e3dccb; font-size:14px; resize:vertical;" placeholder="Décrivez les services proposés, le savoir-faire, pour qui…"></textarea>
+      </div>
+
+      <div style="border-top:1px solid rgba(31,41,37,0.08); padding-top:16px;">
+        <div style="font-size:13px; font-weight:800; color:#176B4D; margin-bottom:12px;">Liens &amp; contact (tous facultatifs)</div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px;">
+          <div>
+            <label for="entrepreneur-form-site" style="font-size:12.5px; font-weight:700; color:#1F2925; display:block; margin-bottom:5px;">Site web</label>
+            <input id="entrepreneur-form-site" maxlength="300" style="width:100%; padding:11px 13px; border-radius:10px; border:1.5px solid #e3dccb; font-size:13.5px;" placeholder="https://exemple.fr" />
+          </div>
+          <div>
+            <label for="entrepreneur-form-instagram" style="font-size:12.5px; font-weight:700; color:#1F2925; display:block; margin-bottom:5px;">Instagram</label>
+            <input id="entrepreneur-form-instagram" maxlength="300" style="width:100%; padding:11px 13px; border-radius:10px; border:1.5px solid #e3dccb; font-size:13.5px;" placeholder="@mon_compte ou URL" />
+          </div>
+          <div>
+            <label for="entrepreneur-form-linkedin" style="font-size:12.5px; font-weight:700; color:#1F2925; display:block; margin-bottom:5px;">LinkedIn</label>
+            <input id="entrepreneur-form-linkedin" maxlength="300" style="width:100%; padding:11px 13px; border-radius:10px; border:1.5px solid #e3dccb; font-size:13.5px;" placeholder="https://linkedin.com/in/..." />
+          </div>
+          <div>
+            <label for="entrepreneur-form-telephone" style="font-size:12.5px; font-weight:700; color:#1F2925; display:block; margin-bottom:5px;">Téléphone / WhatsApp</label>
+            <input id="entrepreneur-form-telephone" maxlength="40" style="width:100%; padding:11px 13px; border-radius:10px; border:1.5px solid #e3dccb; font-size:13.5px;" placeholder="06 12 34 56 78" />
+          </div>
+          <div>
+            <label for="entrepreneur-form-email" style="font-size:12.5px; font-weight:700; color:#1F2925; display:block; margin-bottom:5px;">E-mail professionnel</label>
+            <input id="entrepreneur-form-email" type="email" maxlength="200" style="width:100%; padding:11px 13px; border-radius:10px; border:1.5px solid #e3dccb; font-size:13.5px;" placeholder="contact@entreprise.fr" />
+          </div>
+        </div>
+      </div>
+
+      <label style="display:flex; align-items:center; gap:10px; font-size:13.5px; font-weight:600; color:#1F2925; cursor:pointer; background:#F8F4EC; padding:12px 14px; border-radius:12px;">
+        <input type="checkbox" id="entrepreneur-form-featured" />
+        Mettre « À la une » (affiché en premier avec un badge coup de projecteur)
+      </label>
+
+      <div style="display:flex; gap:12px; justify-content:flex-end; flex-wrap:wrap; border-top:1px solid rgba(31,41,37,0.07); padding-top:18px;">
+        <button type="button" class="nav-trigger-btn" data-page="entrepreneurs" style="background:#FFFFFF; color:#1F2925; border:2px solid rgba(31,41,37,0.15); padding:11px 22px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Annuler</button>
+        <button type="button" id="publish-entrepreneur-submit-btn" style="background:#E97824; color:#FFFFFF; border:none; padding:11px 26px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;">Enregistrer la fiche</button>
+      </div>
+      <div id="entrepreneur-publish-success-alert" class="hidden" style="background:rgba(23,107,77,0.08); color:#176B4D; padding:14px 18px; border-radius:12px; font-size:13.5px; font-weight:700;">✓ Fiche entrepreneur enregistrée.</div>
+    </div>
+  </div>
+</section>
