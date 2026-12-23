@@ -97,7 +97,7 @@ export function createAdminEntrepreneurs({ goPage, getBadgeHtml }) {
 
     items.forEach((e) => {
       const thumbStyle = e.photo_url
-        ? `background:url('${escapeHtml(e.photo_url)}') center/cover no-repeat;`
+        ? `background:#FFFFFF url('${escapeHtml(e.photo_url)}') center/contain no-repeat; border:1px solid rgba(31,41,37,0.08);`
         : 'background:linear-gradient(150deg,#176B4D,#1F2925);';
       const initials = escapeHtml((e.nom_activite || '?').trim().slice(0, 2).toUpperCase());
 
