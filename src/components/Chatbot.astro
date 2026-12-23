@@ -4,29 +4,22 @@
 
 <div id="anb-chatbot-wrapper" style="position: fixed; bottom: 24px; right: 24px; z-index: 9999; font-family: var(--font-body, 'Manrope'), sans-serif;">
 
-  <!-- FLOATING TRIGGER — styled as an official seal/stamp, not a chat-bubble FAB -->
-  <button id="anb-chat-trigger" aria-label="Ouvrir l'assistant virtuel" style="width: 60px; height: 60px; border-radius: 50%; background: var(--color-orange, #E97824); border: none; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(233, 120, 36, 0.35); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
-    <!-- inner ring, gives the "wax seal" reading -->
-    <span style="position: absolute; inset: 5px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.6); pointer-events: none;"></span>
-    <!-- Sun-disc mark (echoes the Niger flag's orange sun disc) -->
-    <svg id="chat-icon-svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" style="transition: transform 0.3s;">
-      <circle cx="12" cy="12" r="3.4"></circle>
-      <line x1="12" y1="2.6" x2="12" y2="5.6"></line>
-      <line x1="12" y1="18.4" x2="12" y2="21.4"></line>
-      <line x1="2.6" y1="12" x2="5.6" y2="12"></line>
-      <line x1="18.4" y1="12" x2="21.4" y2="12"></line>
-      <line x1="5.4" y1="5.4" x2="7.5" y2="7.5"></line>
-      <line x1="16.5" y1="16.5" x2="18.6" y2="18.6"></line>
-      <line x1="5.4" y1="18.6" x2="7.5" y2="16.5"></line>
-      <line x1="16.5" y1="7.5" x2="18.6" y2="5.4"></line>
+  <!-- FLOATING TRIGGER — bouton message/chat immédiatement reconnaissable -->
+  <button id="anb-chat-trigger" aria-label="Ouvrir l'assistant virtuel" title="Une question ? Discutez avec l'assistant ANB" style="width: 58px; height: 58px; border-radius: 50%; background: var(--color-orange, #E97824); border: none; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 26px rgba(233, 120, 36, 0.38); transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+    <!-- Icône bulle de message -->
+    <svg id="chat-icon-svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s;">
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
+      <circle cx="9" cy="11.5" r="0.9" fill="#FFFFFF" stroke="none"></circle>
+      <circle cx="12" cy="11.5" r="0.9" fill="#FFFFFF" stroke="none"></circle>
+      <circle cx="15" cy="11.5" r="0.9" fill="#FFFFFF" stroke="none"></circle>
     </svg>
     <!-- Close Icon (hidden by default) -->
-    <svg id="close-icon-svg" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; transition: transform 0.3s; transform: scale(0);">
+    <svg id="close-icon-svg" class="hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="position: absolute; transition: transform 0.3s; transform: scale(0);">
       <line x1="18" y1="6" x2="6" y2="18"></line>
       <line x1="6" y1="6" x2="18" y2="18"></line>
     </svg>
-    <!-- Notification badge — small diamond, ink-stamp feel -->
-    <span id="chat-badge" style="position: absolute; top: -2px; right: -2px; width: 11px; height: 11px; border-radius: 3px; transform: scale(1) rotate(45deg); transition: transform 0.3s; background: var(--color-green, #176B4D); border: 2px solid var(--color-cream, #F8F4EC);"></span>
+    <!-- Pastille en ligne -->
+    <span id="chat-badge" style="position: absolute; top: 1px; right: 1px; width: 13px; height: 13px; border-radius: 50%; transform: scale(1); transition: transform 0.3s; background: var(--color-green, #176B4D); border: 2px solid var(--color-cream, #F8F4EC);"></span>
   </button>
 
   <!-- CHAT WINDOW -->
@@ -35,12 +28,8 @@
     <!-- LETTERHEAD -->
     <div style="background: var(--color-green, #176B4D); padding: 16px 18px; display: flex; align-items: center; gap: 12px; color: #FFFFFF; border-bottom: 2px solid var(--color-orange, #E97824);">
       <div style="width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.14); border: 1.5px solid rgba(255,255,255,0.55); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round">
-          <circle cx="12" cy="12" r="3.4"></circle>
-          <line x1="12" y1="2.6" x2="12" y2="5.6"></line>
-          <line x1="12" y1="18.4" x2="12" y2="21.4"></line>
-          <line x1="2.6" y1="12" x2="5.6" y2="12"></line>
-          <line x1="18.4" y1="12" x2="21.4" y2="12"></line>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path>
         </svg>
       </div>
       <div style="flex: 1; min-width: 0;">

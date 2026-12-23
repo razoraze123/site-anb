@@ -43,15 +43,259 @@ const BG_TONES = [
       ) : (
         <div data-grid-mobile="2" data-reveal-group style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); grid-auto-rows:160px; gap:16px;">
           {medias.map((m, i) => (
-            <div style={`grid-row:span ${i % 5 === 0 ? 2 : 1}; border-radius:20px; background:${BG_TONES[i % BG_TONES.length]}; position:relative; overflow:hidden;`}>
-              <img src={`/api/media/${m.nom_fichier}`} alt={m.texte_alternatif} loading="lazy" style="width:100%; height:100%; object-fit:cover; display:block;" />
-              <div style="position:absolute; inset:0; display:flex; align-items:flex-end; padding:14px; background:linear-gradient(to top, rgba(0,0,0,0.45), transparent 55%);">
+            <button
+              type="button"
+              class="gallery-tile"
+              data-index={String(i)}
+              aria-label={`Afficher en grand : ${m.titre || m.texte_alternatif || 'Photo de la galerie'}`}
+              style={`grid-row:span ${i % 5 === 0 ? 2 : 1}; border-radius:20px; background:${BG_TONES[i % BG_TONES.length]}; position:relative; overflow:hidden; border:none; padding:0; cursor:zoom-in; text-align:left;`}
+            >
+              <img src={`/api/media/${m.nom_fichier}`} alt={m.texte_alternatif} loading="lazy" class="gallery-tile-img" style="width:100%; height:100%; object-fit:cover; display:block;" />
+              <div style="position:absolute; inset:0; display:flex; align-items:flex-end; justify-content:space-between; gap:8px; padding:14px; background:linear-gradient(to top, rgba(0,0,0,0.48), transparent 55%);">
                 <span style="color:rgba(255,255,255,0.95); font-size:12px; font-weight:700;">{m.titre}{m.credit ? ` · ${m.credit}` : ''}</span>
+                <span class="gallery-zoom-badge" aria-hidden="true">⤢</span>
               </div>
-            </div>
+            </button>
           ))}
         </div>
       )}
     </section>
   </main>
+
+  <!-- LIGHTBOX PLEIN ECRAN -->
+  <div id="gallery-lightbox" class="gallery-lightbox is-hidden" role="dialog" aria-modal="true" aria-label="Aperçu de la photo">
+    <div class="gallery-lightbox-backdrop" data-lb-close></div>
+    <button type="button" class="gallery-lightbox-close" data-lb-close aria-label="Fermer">✕</button>
+    <button type="button" id="lb-prev" class="gallery-lightbox-nav gallery-lightbox-nav--prev" aria-label="Photo précédente">‹</button>
+    <button type="button" id="lb-next" class="gallery-lightbox-nav gallery-lightbox-nav--next" aria-label="Photo suivante">›</button>
+
+    <figure class="gallery-lightbox-stage">
+      <img id="lb-img" src="" alt="" class="gallery-lightbox-img" />
+      <figcaption class="gallery-lightbox-caption">
+        <span id="lb-title"></span>
+        <span id="lb-counter" style="opacity:0.65; white-space:nowrap;"></span>
+      </figcaption>
+    </figure>
+  </div>
+
+  <script id="gallery-medias-data" type="application/json" set:html={JSON.stringify(medias)}></script>
+
+  <style>
+    .gallery-tile-img {
+      transition: transform 0.28s ease;
+    }
+    .gallery-tile:hover .gallery-tile-img,
+    .gallery-tile:focus-visible .gallery-tile-img {
+      transform: scale(1.04);
+    }
+    .gallery-tile:focus-visible {
+      outline: 3px solid #E97824;
+      outline-offset: 2px;
+    }
+    .gallery-zoom-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .gallery-tile:hover .gallery-zoom-badge,
+    .gallery-tile:focus-visible .gallery-zoom-badge {
+      opacity: 1;
+    }
+
+    .gallery-lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 350;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(16px, 4vw, 48px);
+    }
+    .gallery-lightbox.is-hidden {
+      display: none;
+    }
+    .gallery-lightbox-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 25, 22, 0.92);
+      backdrop-filter: blur(4px);
+    }
+    .gallery-lightbox-stage {
+      position: relative;
+      z-index: 2;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      max-width: 92vw;
+      max-height: 90vh;
+    }
+    .gallery-lightbox-img {
+      max-width: 90vw;
+      max-height: 78vh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+      border-radius: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      display: block;
+    }
+    .gallery-lightbox-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      width: 100%;
+      color: #F8F4EC;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .gallery-lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 3;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .gallery-lightbox-close:hover {
+      background: #E97824;
+    }
+    .gallery-lightbox-nav {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 3;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 28px;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .gallery-lightbox-nav:hover {
+      background: #176B4D;
+    }
+    .gallery-lightbox-nav--prev { left: clamp(10px, 2.5vw, 28px); }
+    .gallery-lightbox-nav--next { right: clamp(10px, 2.5vw, 28px); }
+    .gallery-lightbox-nav.is-hidden { display: none; }
+
+    @media (max-width: 640px) {
+      .gallery-lightbox-nav {
+        width: 40px;
+        height: 40px;
+        font-size: 24px;
+      }
+      .gallery-lightbox-caption {
+        font-size: 13px;
+      }
+    }
+  </style>
+
+  <script>
+    const medias = JSON.parse(document.getElementById('gallery-medias-data')?.textContent || '[]');
+    const lightbox = document.getElementById('gallery-lightbox');
+    const imgEl = document.getElementById('lb-img') as HTMLImageElement | null;
+    const titleEl = document.getElementById('lb-title');
+    const counterEl = document.getElementById('lb-counter');
+    const prevBtn = document.getElementById('lb-prev');
+    const nextBtn = document.getElementById('lb-next');
+
+    let currentIndex = 0;
+
+    function showPhoto(idx: number) {
+      if (!medias.length || !imgEl) return;
+      currentIndex = (idx + medias.length) % medias.length;
+      const m = medias[currentIndex];
+      imgEl.src = `/api/media/${m.nom_fichier}`;
+      imgEl.alt = m.texte_alternatif || m.titre || 'Photo de la galerie ANB';
+      if (titleEl) {
+        titleEl.textContent = m.credit ? `${m.titre || ''} · ${m.credit}` : (m.titre || '');
+      }
+      if (counterEl) {
+        counterEl.textContent = `${currentIndex + 1} / ${medias.length}`;
+      }
+      const multi = medias.length > 1;
+      prevBtn?.classList.toggle('is-hidden', !multi);
+      nextBtn?.classList.toggle('is-hidden', !multi);
+    }
+
+    function openLightbox(idx: number) {
+      if (!lightbox || !medias.length) return;
+      showPhoto(idx);
+      lightbox.classList.remove('is-hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeLightbox() {
+      if (!lightbox) return;
+      lightbox.classList.add('is-hidden');
+      document.body.style.overflow = '';
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('.gallery-tile').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.index || 0);
+        openLightbox(idx);
+      });
+    });
+
+    prevBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showPhoto(currentIndex - 1);
+    });
+    nextBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      showPhoto(currentIndex + 1);
+    });
+
+    document.querySelectorAll('[data-lb-close]').forEach((el) => {
+      el.addEventListener('click', closeLightbox);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (!lightbox || lightbox.classList.contains('is-hidden')) return;
+      if (e.key === 'Escape') closeLightbox();
+      else if (e.key === 'ArrowLeft' && medias.length > 1) showPhoto(currentIndex - 1);
+      else if (e.key === 'ArrowRight' && medias.length > 1) showPhoto(currentIndex + 1);
+    });
+
+    // Navigation tactile (swipe gauche/droite sur mobile)
+    let touchStartX = 0;
+    lightbox?.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].clientX;
+    }, { passive: true });
+    lightbox?.addEventListener('touchend', (e) => {
+      if (medias.length <= 1) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      if (Math.abs(dx) > 45) {
+        showPhoto(dx > 0 ? currentIndex - 1 : currentIndex + 1);
+      }
+    }, { passive: true });
+  </script>
 </Layout>
