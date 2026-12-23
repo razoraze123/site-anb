@@ -62,7 +62,10 @@
   </div>
 
   <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    const onReady = (fn) => document.readyState === 'loading'
+      ? document.addEventListener('DOMContentLoaded', fn, { once: true })
+      : fn();
+    onReady(() => {
       const emailInput = document.getElementById('login-email');
       const passwordInput = document.getElementById('login-password');
       const errorBox = document.getElementById('login-error');

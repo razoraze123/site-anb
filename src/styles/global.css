@@ -230,9 +230,15 @@ button {
 }
 
 /* ---- reveal-on-scroll (fade + translateY) ------------------------------- */
-[data-reveal] {
+/* Progressive enhancement : le contenu reste visible par défaut tant que JS
+   n'a pas activé html.js-reveal (uniquement après avoir marqué visible tout
+   ce qui est déjà dans l'écran et branché l'IntersectionObserver). Impossible
+   donc d'obtenir une page blanche sous le header au 1er chargement. */
+html.js-reveal [data-reveal]:not(.is-visible) {
   opacity: 0;
   transform: translateY(16px);
+}
+[data-reveal] {
   transition: opacity 0.5s ease-out, transform 0.5s ease-out;
 }
 [data-reveal].is-visible {
@@ -241,9 +247,11 @@ button {
 }
 
 /* group variant: container is observed once, children stagger in together */
-[data-reveal-group] > * {
+html.js-reveal [data-reveal-group]:not(.is-visible) > * {
   opacity: 0;
   transform: translateY(16px);
+}
+[data-reveal-group] > * {
   transition: opacity 0.5s ease-out, transform 0.5s ease-out;
 }
 [data-reveal-group].is-visible > * {

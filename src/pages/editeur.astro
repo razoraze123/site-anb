@@ -344,7 +344,10 @@ const roleLabel = ROLE_LABELS[user.role] || user.role;
       return `<span style="background:${c.bg}; color:${c.color}; padding:4px 12px; border-radius:999px; font-size:12px; font-weight:700;">${label}</span>`;
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    const onReady = (fn) => document.readyState === 'loading'
+      ? document.addEventListener('DOMContentLoaded', fn, { once: true })
+      : fn();
+    onReady(() => {
       generateNav();
       let initialPage = 'edash';
       try {
@@ -354,7 +357,8 @@ const roleLabel = ROLE_LABELS[user.role] || user.role;
       goPage(initialPage);
 
       document.querySelectorAll('.logout-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
+          await fetch('/api/logout', { method: 'POST' }).catch(() => {});
           window.location.href = '/connexion';
         });
       });

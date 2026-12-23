@@ -638,7 +638,10 @@ const roleLabel = ROLE_LABELS[user.role] || user.role;
     }
 
     // MAIN DOM LISTENERS AND SELECTORS SAFELY WRAPPED
-    document.addEventListener('DOMContentLoaded', async () => {
+    const onReady = (fn) => document.readyState === 'loading'
+      ? document.addEventListener('DOMContentLoaded', fn, { once: true })
+      : fn();
+    onReady(async () => {
       // Nav structure init
       generateNav();
 
@@ -661,7 +664,7 @@ const roleLabel = ROLE_LABELS[user.role] || user.role;
       // Logout handler
       document.querySelectorAll('.logout-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
-          await fetch('/api/logout', { method: 'POST' });
+          await fetch('/api/logout', { method: 'POST' }).catch(() => {});
           window.location.href = '/connexion';
         });
       });

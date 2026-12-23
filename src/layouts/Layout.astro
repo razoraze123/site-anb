@@ -99,20 +99,46 @@ const {
           update();
         });
       }
-      document.addEventListener('DOMContentLoaded', initShelfThreads);
 
-      // Reveal-on-scroll: fades in [data-reveal] elements (and staggers the
-      // children of [data-reveal-group] containers) the first time they
-      // enter the viewport. Pure CSS transition + a single IntersectionObserver
-      // — no animation library.
+      // Exécute immédiatement si DOMContentLoaded est déjà passé (cas fréquent
+      // avec les scripts type="module" différés sur Safari/iOS/WebViews).
+      function onReady(fn: () => void) {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', fn, { once: true });
+        } else {
+          fn();
+        }
+      }
+
+      onReady(initShelfThreads);
+
+      // Reveal-on-scroll : progressive enhancement sûr. Tout ce qui est déjà
+      // dans ou au-dessus du viewport reste immédiatement visible ; seuls les
+      // blocs situés sous la ligne de flottaison s'animent au défilement.
       function initReveal() {
-        const targets = document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-group]');
+        const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-group]'));
         if (!targets.length) return;
 
-        if (!('IntersectionObserver' in window)) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (reduceMotion || !('IntersectionObserver' in window)) {
           targets.forEach((el) => el.classList.add('is-visible'));
           return;
         }
+
+        const revealInView = () => {
+          const thresholdY = window.innerHeight * 0.98;
+          targets.forEach((el) => {
+            if (el.classList.contains('is-visible')) return;
+            const rect = el.getBoundingClientRect();
+            if (rect.top < thresholdY) {
+              el.classList.add('is-visible');
+            }
+          });
+        };
+
+        // Marque visible tout ce qui est déjà à l'écran AVANT d'activer
+        // html.js-reveal (zéro flash invisible au-dessus de la ligne de flottaison).
+        revealInView();
 
         const observer = new IntersectionObserver(
           (entries) => {
@@ -122,12 +148,20 @@ const {
               observer.unobserve(entry.target);
             });
           },
-          { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
+          { threshold: 0.01, rootMargin: '0px 0px 40px 0px' }
         );
 
-        targets.forEach((el) => observer.observe(el));
+        targets.forEach((el) => {
+          if (!el.classList.contains('is-visible')) {
+            observer.observe(el);
+          }
+        });
+
+        document.documentElement.classList.add('js-reveal');
+        window.addEventListener('pageshow', revealInView);
       }
-      document.addEventListener('DOMContentLoaded', initReveal);
+
+      onReady(initReveal);
     </script>
   </body>
 </html>
